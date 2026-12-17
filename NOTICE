@@ -1,0 +1,8 @@
+libsms is SMSlib from devkitSMS (https://github.com/sverx/devkitSMS),
+public domain, translated for zc.
+
+It uses "ZX7" by Einar Saukas: the ZX7 decompressors (the "Turbo"
+version, by Einar Saukas & Urusergi) in sys/src/libsms/zx7.s.
+
+The aPLib decompressors in sys/src/libsms/aplib.s are by Maxim and
+DWEdit, public domain as agreed with them (devkitSMS LICENSES.txt).

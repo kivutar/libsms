@@ -1,0 +1,23 @@
+</$objtype/mkfile
+
+LIB=/$objtype/lib/libsms.a
+OFILES=\
+	aplib.$O\
+	io.$O\
+	paddle.$O\
+	palette.$O\
+	psgaiden.$O\
+	rt.$O\
+	sms.$O\
+	sprite.$O\
+	start.$O\
+	stc0.$O\
+	stm.$O\
+	text.$O\
+	vram.$O\
+	zx7.$O\
+
+HFILES=/sys/include/sms.h\
+	dat.h\
+
+</sys/src/cmd/mksyslib
