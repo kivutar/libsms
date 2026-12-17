@@ -110,21 +110,6 @@ SMS_saveTileMapArea(uchar x, uchar y, void *dst, uchar w, uchar h)
 	}
 }
 
-/* h entries down a column of the tile map */
-void
-SMS_loadTileMapColumnatAddr(uint dst, void *src, uint h)
-{
-	uchar *p;
-
-	p = src;
-	for(; h > 0; h--) {
-		vdpctl(dst | SMS_VDPVRAMWrite);
-		vdpwrite(p, 2);
-		p += 2;
-		dst += 64;
-	}
-}
-
 /* each bit of the source in colour c1 if set, c0 if not */
 void
 SMS_load1bppTiles(void *src, uint tile, uint n, uchar c0, uchar c1)

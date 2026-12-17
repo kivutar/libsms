@@ -93,6 +93,47 @@ out:
 	EI
 	RETI
 
+/*
+ * the frame interrupt: the vertical blank,
+ * the keys, then the handler of the program
+ */
+TEXT	smsframe(SB), $0
+	MOVW	$1, HL
+	MOVW	HL, smsvblank(SB)
+	MOVW	smskeys(SB), HL
+	MOVW	HL, smsokeys(SB)
+	INB	$0xdc, A
+	COMB	A
+	MOVB	A, L
+	MOVB	smsgg(SB), A
+	ORB	A, A
+	JNE	ggkeys
+	INB	$0xdd, A
+	JMP	hikeys
+ggkeys:
+	INB	$0x00, A
+	ORB	$0x7f, A
+	MOVB	A, H
+	INB	$0xdd, A
+	ORB	$0xf0, A
+	ANDB	H, A
+hikeys:
+	COMB	A
+	MOVB	A, H
+	MOVW	HL, smskeys(SB)
+	MOVB	smsmdpad(SB), A
+	ORB	A, A
+	JEQ	nomd
+	CALL	smsmdframe(SB)
+nomd:
+	MOVW	smsframeintr(SB), HL
+	MOVB	H, A
+	ORB	L, A
+	JEQ	nohandler
+	JMP	(HL)
+nohandler:
+	RET
+
 /* the pause button */
 TEXT	_nmi(SB), $0
 	PUSHW	AF

@@ -15,30 +15,86 @@ TEXT	outb(SB), $0
 /*
  * a control word to the vdp, low byte first; the
  * interrupt handler reads the status, which resets
- * the vdp in between.
+ * the vdp in between.  the arguments of these are
+ * read off the stack, without a frame.
  */
 TEXT	vdpctl(SB), $0
-	MOVW	w+0(FP), HL
+	MOVW	$2, HL
+	ADDW	SP, HL
+	MOVB	(HL), A
+	INCW	HL
 	DI
-	MOVB	L, A
 	OUTB	A, $0xbf
-	MOVB	H, A
+	MOVB	(HL), A
 	OUTB	A, $0xbf
 	EI
 	RET
 
-/* n bytes to the vdp data port, slow enough for an active display */
+/* the value v in vdp register r */
+TEXT	vdpregw(SB), $0
+	MOVW	$2, HL
+	ADDW	SP, HL
+	MOVB	(HL), E
+	INCW	HL
+	INCW	HL
+	MOVB	(HL), A
+	DI
+	OUTB	A, $0xbf
+	MOVB	E, A
+	ORB	$0x80, A
+	OUTB	A, $0xbf
+	EI
+	RET
+
+TEXT	SMS_setBGScrollX(SB), $0
+	MOVB	$0x88, E
+	JMP	scroll<>(SB)
+
+TEXT	SMS_setBGScrollY(SB), $0
+	MOVB	$0x89, E
+	JMP	scroll<>(SB)
+
+/* the scroll register E */
+TEXT	scroll<>(SB), $0
+	MOVW	$2, HL
+	ADDW	SP, HL
+	MOVB	(HL), A
+	DI
+	OUTB	A, $0xbf
+	MOVB	E, A
+	OUTB	A, $0xbf
+	EI
+	RET
+
+/*
+ * n bytes to the vdp data port, 28 cycles a byte,
+ * slow enough for an active display
+ */
 TEXT	vdpwrite(SB), $0
-	MOVW	p+0(FP), HL
-	MOVW	n+2(FP), DE
-	MOVB	$0xbe, C
-out:
-	MOVB	D, A
-	ORB	E, A
+	MOVW	$2, HL
+	ADDW	SP, HL
+	MOVB	(HL), E
+	INCW	HL
+	MOVB	(HL), D
+	INCW	HL
+	MOVB	(HL), B
+	INCW	HL
+	MOVB	(HL), A
+	XCHGW	DE, HL
+	MOVB	A, D
+	ORB	B, A
 	JEQ	done
+	MOVB	B, A
+	ORB	A, A
+	JEQ	out
+	INCB	D
+out:
+	MOVB	$0xbe, C
+outb256:
 	OUTI
-	DECW	DE
-	JMP	out
+	JNE	outb256
+	DECB	D
+	JNE	outb256
 done:
 	RET
 
@@ -80,6 +136,52 @@ in:
 	DECW	DE
 	JMP	in
 read:
+	RET
+
+/*
+ * h entries, at most 255, down a column of the tile map
+ * at dst, from src; 30 cycles between the bytes of an entry
+ */
+TEXT	SMS_loadTileMapColumnatAddr(SB), $0
+	MOVW	$2, HL
+	ADDW	SP, HL
+	MOVB	(HL), E
+	INCW	HL
+	MOVB	(HL), D
+	INCW	HL
+	MOVB	(HL), C
+	INCW	HL
+	MOVB	(HL), B
+	INCW	HL
+	MOVB	(HL), A
+	ORB	A, A
+	JEQ	coldone
+	XCHGW	DE, HL
+	MOVB	B, D
+	MOVB	C, E
+	MOVB	A, B
+	SET	$6, H
+col:
+	MOVB	L, A
+	DI
+	OUTB	A, $0xbf
+	MOVB	H, A
+	OUTB	A, $0xbf
+	EI
+	MOVB	(DE), A
+	OUTB	A, $0xbe
+	INCW	DE
+	MOVB	(DE), A
+	INCW	DE
+	OUTB	A, $0xbe
+	MOVB	L, A
+	ADDB	$64, A
+	MOVB	A, L
+	JCC	colnext
+	INCB	H
+colnext:
+	DJNZ	col
+coldone:
 	RET
 
 /* n bytes, at most 256, to the vdp data port at full speed */

@@ -14,23 +14,17 @@ static const uchar vdpinit[11] = {
 };
 static uchar vdpreg[2] = { 0x04, 0x20 };
 
-static int vblank;
-static uint keys, okeys;
+int smsvblank;
+uint smskeys, smsokeys;
 static uint mdkeys, omdkeys;
-static int mdpad;
+int smsmdpad;
 static uchar vdptype;
-static void (*frameintr)(void);
+void (*smsframeintr)(void);
 void (*smslineintr)(void);
 uchar smspause;
 int smsgg;
 uchar SMS_VDPFlags;
 uchar SMS_Port3EBIOSvalue;
-
-void
-vdpregw(int r, int v)
-{
-	vdpctl(0x8000 | r<<8 | v&0xff);
-}
 
 /* the region of the rom header: 5 to 7 for the game gear */
 static int
@@ -88,22 +82,12 @@ readmd(void)
 	return k;
 }
 
-/* called by _intr for the frame interrupt */
+/* called by smsframe, in the frame interrupt, once a pad is asked for */
 void
-smsframe(void)
+smsmdframe(void)
 {
-	vblank = 1;
-	okeys = keys;
-	if(smsgg)
-		keys = ~((inb(Ggstart)|0x7f) & (inb(Padhi)|0xf0))<<8 & 0xff00 | ~inb(Padlo) & 0xff;
-	else
-		keys = ~(inb(Padhi)<<8 | inb(Padlo));
-	if(mdpad) {
-		omdkeys = mdkeys;
-		mdkeys = readmd();
-	}
-	if(frameintr != nil)
-		frameintr();
+	omdkeys = mdkeys;
+	mdkeys = readmd();
 }
 
 void
@@ -127,18 +111,6 @@ SMS_VDPturnOffFeature(uint f)
 }
 
 void
-SMS_setBGScrollX(uchar x)
-{
-	vdpregw(8, x);
-}
-
-void
-SMS_setBGScrollY(uchar y)
-{
-	vdpregw(9, y);
-}
-
-void
 SMS_setBackdropColor(uchar c)
 {
 	vdpregw(7, c);
@@ -159,8 +131,8 @@ SMS_setLineCounter(uchar n)
 void
 SMS_waitForVBlank(void)
 {
-	vblank = 0;
-	while(!vblank)
+	smsvblank = 0;
+	while(!smsvblank)
 		;
 }
 
@@ -198,53 +170,53 @@ SMS_VDPType(void)
 uint
 SMS_getKeysStatus(void)
 {
-	return keys;
+	return smskeys;
 }
 
 uint
 SMS_getKeysPressed(void)
 {
-	return keys & ~okeys;
+	return smskeys & ~smsokeys;
 }
 
 uint
 SMS_getKeysHeld(void)
 {
-	return keys & okeys;
+	return smskeys & smsokeys;
 }
 
 uint
 SMS_getKeysReleased(void)
 {
-	return ~keys & okeys;
+	return ~smskeys & smsokeys;
 }
 
 /* the mega drive pad is read from the first call on */
 uint
 SMS_getMDKeysStatus(void)
 {
-	mdpad = 1;
+	smsmdpad = 1;
 	return mdkeys;
 }
 
 uint
 SMS_getMDKeysPressed(void)
 {
-	mdpad = 1;
+	smsmdpad = 1;
 	return mdkeys & ~omdkeys;
 }
 
 uint
 SMS_getMDKeysHeld(void)
 {
-	mdpad = 1;
+	smsmdpad = 1;
 	return mdkeys & omdkeys;
 }
 
 uint
 SMS_getMDKeysReleased(void)
 {
-	mdpad = 1;
+	smsmdpad = 1;
 	return ~mdkeys & omdkeys;
 }
 
@@ -281,7 +253,7 @@ SMS_resetPauseRequest(void)
 void
 SMS_setFrameInterruptHandler(void (*f)(void))
 {
-	frameintr = f;
+	smsframeintr = f;
 }
 
 void
